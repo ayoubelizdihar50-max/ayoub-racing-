@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AYOUB RACING</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial,sans-serif;touch-action:none}
+#title{position:absolute;top:15px;left:0;width:100%;text-align:center;color:white;font-size:25px;font-weight:900;text-shadow:2px 3px 5px #000;pointer-events:none}
+#speed{position:absolute;top:55px;right:15px;color:white;font-size:23px;font-weight:bold;text-shadow:2px 2px 4px #000}
+.controls{position:absolute;bottom:22px;width:100%;display:flex;justify-content:space-between;padding:0 18px}
+.group{display:flex;gap:12px;align-items:end}
+button{width:65px;height:65px;border:2px solid #ffffff99;border-radius:16px;background:#111b;color:white;font-size:25px;font-weight:bold;touch-action:none}
+button:active{background:#e52b2b}
+#gas,#brake{height:78px;width:72px;font-size:15px}
+#gas{background:#168b42dd}
+#brake{background:#c62828dd}
+</style>
+</head>
+<body>
+<div id="title">AYOUB RACING</div>
+<div id="speed">0 km/h</div>
+
+<div class="controls">
+  <div class="group">
+    <button id="left">◀</button>
+    <button id="right">▶</button>
+  </div>
+  <div class="group">
+    <button id="brake">FRENO</button>
+    <button id="gas">GAS</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 70, 260);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x526044,2));
+const sun = new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-30,60,30);
+sun.castShadow = true;
+scene.add(sun);
+
+// Suelo
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(600,600),
+  new THREE.MeshStandardMaterial({color:0x438447})
+);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-0.12;
+ground.receiveShadow=true;
+scene.add(ground);
+
+// Carreteras
+const roadMat = new THREE.MeshStandardMaterial({color:0x292d32});
+function road(x,z,w,d){
+ const r=new THREE.Mesh(new THREE.BoxGeometry(w,0.12,d),roadMat);
+ r.position.set(x,0,z);
+ scene.add(r);
+}
+road(0,0,600,18);
+road(0,0,18,600);
+road(0,65,600,18);
+road(65,0,18,600);
+
+// Líneas de carretera
+const lineMat=new THREE.MeshBasicMaterial({color:0xffffff});
+for(let i=-280;i<280;i+=12){
+ const a=new THREE.Mesh(new THREE.BoxGeometry(5,0.03,0.25),lineMat);
+ a.position.set(i,0.08,0);scene.add(a);
+ const b=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.03,5),lineMat);
+ b.position.set(0,0.08,i);scene.add(b);
+}
+
+// Edificios
+const colors=[0xb8c3ce,0x9caab5,0xd4c4ae,0x858f9b,0xc0c0c0];
+for(let x=-120;x<=120;x+=30){
+ for(let z=-120;z<=120;z+=30){
+  if(Math.abs(x)<20 || Math.abs(z)<20 ||
+     Math.abs(x-65)<20 || Math.abs(z-65)<20) continue;
+  const h=12+Math.random()*35;
+  const material=new THREE.MeshStandardMaterial({
+   color:colors[Math.floor(Math.random()*colors.length)]
+  });
+  const b=new THREE.Mesh(new THREE.BoxGeometry(17,h,17),material);
+  b.position.set(x,h/2,z);
+  b.castShadow=true;b.receiveShadow=true;
+  scene.add(b);
+  // Ventanas
+  for(let y=4;y<h-2;y+=5){
+   const win=new THREE.Mesh(
+    new THREE.BoxGeometry(0.12,2,11),
+    new THREE.MeshBasicMaterial({color:0x78bde0})
+   );
+   win.position.set(x+8.57,y,z);
+   scene.add(win);
+  }
+ }
+}
+
+// Coche deportivo
+const car=new THREE.Group();
+scene.add(car);
+
+const red=new THREE.MeshStandardMaterial({color:0xd60018,metalness:0.55,roughness:0.3});
+const black=new THREE.MeshStandardMaterial({color:0x111820,metalness:0.3,roughness:0.4});
+const glass=new THREE.MeshStandardMaterial({color:0x152d40,metalness:0.5,roughness:0.15});
+
+function part(parent,geo,mat,x,y,z){
+ const m=new THREE.Mesh(geo,mat);
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ parent.add(m);
+ return m;
+}
+part(car,new THREE.BoxGeometry(2.2,0.55,4.5),red,0,0.65,0);
+part(car,new THREE.BoxGeometry(1.7,0.65,2.1),glass,0,1.2,-0.25);
+part(car,new THREE.BoxGeometry(2.25,0.18,0.5),black,0,0.48,2.1);
+part(car,new THREE.BoxGeometry(2.25,0.18,0.5),black,0,0.48,-2.1);
+
+// Ruedas
+const wheels=[];
+for(const x of [-1.12,1.12]){
+ for(const z of [-1.45,1.45]){
+  const wheel=part(car,new THREE.CylinderGeometry(0.42,0.42,0.28,20),black,x,0.43,z);
+  wheel.rotation.z=Math.PI/2;
+  wheels.push(wheel);
+ }
+}
+
+// Faros
+const lightMat=new THREE.MeshBasicMaterial({color:0xffffcc});
+part(car,new THREE.BoxGeometry(0.55,0.16,0.08),lightMat,-0.65,0.72,2.28);
+part(car,new THREE.BoxGeometry(0.55,0.16,0.08),lightMat,0.65,0.72,2.28);
+
+// Estado del coche
+let speed=0;
+let steer=0;
+const keys={left:false,right:false,gas:false,brake:false};
+
+function bind(id,key){
+ const el=document.getElementById(id);
+ el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;});
+ el.addEventListener('pointerup',()=>keys[key]=false);
+ el.addEventListener('pointerleave',()=>keys[key]=false);
+ el.addEventListener('pointercancel',()=>keys[key]=false);
+}
+bind('left','left');
+bind('right','right');
+bind('gas','gas');
+bind('brake','brake');
+
+// Cámara
+camera.position.set(0,5,-9);
+
+function animate(){
+ requestAnimationFrame(animate);
+
+ if(keys.gas) speed=Math.min(speed+0.12,2.4);
+ else speed*=0.99;
+
+ if(keys.brake) speed=Math.max(speed-0.18,0);
+
+ let direction=0;
+ if(keys.left) direction=1;
+ if(keys.right) direction=-1;
+
+ if(speed>0.02){
+  car.rotation.y+=direction*0.035*(speed/2.4);
+  const forward=new THREE.Vector3(
+   Math.sin(car.rotation.y),0,Math.cos(car.rotation.y)
+  );
+  car.position.addScaledVector(forward,speed*0.12);
+ }
+
+ wheels.forEach(w=>w.rotation.x+=speed*0.08);
+
+ const behind=new THREE.Vector3(
+  -Math.sin(car.rotation.y)*9,
+  5,
+  -Math.cos(car.rotation.y)*9
+ );
+ camera.position.lerp(
+  car.position.clone().add(behind),0.08
+ );
+ camera.lookAt(car.position.x,car.position.y+1,car.position.z);
+
+ document.getElementById('speed').textContent=
+  Math.round(speed*55)+' km/h';
+
+ renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
